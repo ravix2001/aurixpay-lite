@@ -1,0 +1,9 @@
+package com.aurixpay.core.repository;
+
+import com.aurixpay.core.entity.AuditLog;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.UUID;
+
+public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
+}
