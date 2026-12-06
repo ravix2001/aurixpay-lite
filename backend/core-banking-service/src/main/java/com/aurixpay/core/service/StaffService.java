@@ -1,6 +1,7 @@
 package com.aurixpay.core.service;
 
 import com.aurixpay.core.dto.TransactionDTO;
+import com.aurixpay.core.dto.TransactionCompletedEvent;
 import com.aurixpay.core.entity.Transaction;
 import com.aurixpay.core.enums.ETransactionStatus;
 import com.aurixpay.core.exceptions.BadRequestException;
@@ -21,6 +22,7 @@ import java.util.UUID;
 public class StaffService {
 
     private final TransactionRepository transactionRepository;
+    private final TransactionEventProducer transactionEventProducer;
 
     @Transactional(readOnly = true)
     public Page<TransactionDTO> getTransactions(
@@ -61,14 +63,28 @@ public class StaffService {
                         new BadRequestException("Transaction not found")
                 );
 
-        if (status != ETransactionStatus.FLAGGED
-                && status != ETransactionStatus.COMPLETED) {
-            throw new BadRequestException("Unsupported staff action");
+        boolean validTransition = switch (status) {
+            case FLAGGED -> transaction.getStatus() == ETransactionStatus.PENDING;
+            case COMPLETED -> transaction.getStatus() == ETransactionStatus.PENDING
+                    || transaction.getStatus() == ETransactionStatus.FLAGGED;
+            default -> false;
+        };
+
+        if (!validTransition) {
+            throw new BadRequestException("Invalid transaction status transition from "
+                    + transaction.getStatus() + " to " + status);
         }
 
         transaction.setStatus(status);
 
         Transaction saved = transactionRepository.save(transaction);
+
+        transactionEventProducer.publishAfterCommit(new TransactionCompletedEvent(
+                UUID.randomUUID(),
+                status == ETransactionStatus.FLAGGED ? "TRANSFER_FLAGGED" : "TRANSFER_APPROVED",
+                saved.getId(), saved.getReference(), saved.getAmount(), "NPR",
+                saved.getStatus().name(), saved.getSenderAccount().getUser().getId(),
+                saved.getSenderName(), saved.getBeneficiaryName(), saved.getCreatedAt()));
 
         return mapToResponse(saved);
     }

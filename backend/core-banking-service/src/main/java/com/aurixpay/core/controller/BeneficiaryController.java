@@ -19,7 +19,7 @@ public class BeneficiaryController {
     private final BeneficiaryService beneficiaryService;
 
     @PostMapping
-    public ResponseEntity<BeneficiaryDTO> create(Principal principal, @RequestBody BeneficiaryDTO request) {
+    public ResponseEntity<BeneficiaryDTO> create(Principal principal, @Valid @RequestBody BeneficiaryDTO request) {
         return ResponseEntity.ok(beneficiaryService.create(principal.getName(), request));
     }
 

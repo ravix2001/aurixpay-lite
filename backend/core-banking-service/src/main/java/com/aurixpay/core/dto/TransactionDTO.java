@@ -15,10 +15,13 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TransactionDTO {
 
-    public TransactionDTO(UUID id, String reference, String beneficiaryName, String beneficiaryAccountNumber,
+    public TransactionDTO(UUID id, String reference, String senderName, String senderAccountNumber,
+                          String beneficiaryName, String beneficiaryAccountNumber,
                           BigDecimal amount, String status, String description, Instant createdAt) {
         this.id = id;
         this.reference = reference;
+        this.senderName = senderName;
+        this.senderAccountNumber = senderAccountNumber;
         this.beneficiaryName = beneficiaryName;
         this.beneficiaryAccountNumber = beneficiaryAccountNumber;
         this.amount = amount;
@@ -30,6 +33,8 @@ public class TransactionDTO {
     private UUID id;
 
     private String reference;
+
+    private UUID senderId;
 
     private String senderName;
 

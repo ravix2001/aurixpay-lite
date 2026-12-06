@@ -1,6 +1,7 @@
 package com.aurixpay.core.service;
 
 import com.aurixpay.core.dto.TransferRequest;
+import com.aurixpay.core.dto.TransactionCompletedEvent;
 import com.aurixpay.core.dto.TransactionDTO;
 import com.aurixpay.core.entity.Account;
 import com.aurixpay.core.entity.Beneficiary;
@@ -26,11 +27,10 @@ public class TransferService {
     private final AccountRepository accountRepository;
     private final BeneficiaryRepository beneficiaryRepository;
     private final TransactionRepository transactionRepository;
+    private final TransactionEventProducer transactionEventProducer;
 
     @Transactional
-    public TransactionDTO transfer(
-            String email,
-            TransferRequest request) {
+    public TransactionDTO transfer(String email, TransferRequest request) {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));
@@ -71,6 +71,8 @@ public class TransferService {
         transaction.setReference("AUR-" +
                 UUID.randomUUID().toString().substring(0, 12).toUpperCase());
         transaction.setSenderAccount(account);
+        transaction.setSenderName(user.getFullName());
+        transaction.setSenderAccountNumber(account.getAccountNumber());
         transaction.setBeneficiary(beneficiary);
         transaction.setBeneficiaryName(beneficiary.getBeneficiaryName());
         transaction.setBeneficiaryAccountNumber(beneficiary.getAccountNumber());
@@ -78,18 +80,32 @@ public class TransferService {
         transaction.setDescription(request.getDescription());
         transaction.setStatus(ETransactionStatus.COMPLETED);
 
-        Transaction saved = transactionRepository.save(transaction);
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
-        TransactionDTO response = new TransactionDTO();
-        response.setId(saved.getId());
-        response.setReference(saved.getReference());
-        response.setBeneficiaryName(saved.getBeneficiaryName());
-        response.setBeneficiaryAccountNumber(saved.getBeneficiaryAccountNumber());
-        response.setAmount(saved.getAmount());
-        response.setStatus(saved.getStatus().name());
-        response.setDescription(saved.getDescription());
-        response.setCreatedAt(saved.getCreatedAt());
+        TransactionDTO transactionDTO = mapToTransactionDTO(savedTransaction);
 
-        return response;
+        transactionEventProducer.publishAfterCommit(new TransactionCompletedEvent(
+                UUID.randomUUID(), "TRANSFER_COMPLETED", savedTransaction.getId(),
+                savedTransaction.getReference(), savedTransaction.getAmount(), account.getCurrency(),
+                savedTransaction.getStatus().name(), user.getId(), savedTransaction.getSenderName(),
+                savedTransaction.getBeneficiaryName(), savedTransaction.getCreatedAt()));
+
+        return transactionDTO;
+    }
+
+    private TransactionDTO mapToTransactionDTO(Transaction savedTransaction) {
+        TransactionDTO transactionDTO = new TransactionDTO();
+        transactionDTO.setId(savedTransaction.getId());
+        transactionDTO.setReference(savedTransaction.getReference());
+        transactionDTO.setSenderId(savedTransaction.getSenderAccount().getUser().getId());
+        transactionDTO.setSenderName(savedTransaction.getSenderName());
+        transactionDTO.setSenderAccountNumber(savedTransaction.getSenderAccountNumber());
+        transactionDTO.setBeneficiaryName(savedTransaction.getBeneficiaryName());
+        transactionDTO.setBeneficiaryAccountNumber(savedTransaction.getBeneficiaryAccountNumber());
+        transactionDTO.setAmount(savedTransaction.getAmount());
+        transactionDTO.setStatus(savedTransaction.getStatus().name());
+        transactionDTO.setDescription(savedTransaction.getDescription());
+        transactionDTO.setCreatedAt(savedTransaction.getCreatedAt());
+        return transactionDTO;
     }
 }

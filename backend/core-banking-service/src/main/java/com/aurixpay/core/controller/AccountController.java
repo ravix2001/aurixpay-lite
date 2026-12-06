@@ -3,6 +3,7 @@ package com.aurixpay.core.controller;
 import com.aurixpay.core.dto.AccountDTO;
 import com.aurixpay.core.dto.DepositDTO;
 import com.aurixpay.core.service.AccountService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,7 @@ public class AccountController {
     }
 
     @PostMapping("/me/deposit")
-    public ResponseEntity<DepositDTO> deposit(Principal principal, @RequestBody DepositDTO request) {
+    public ResponseEntity<DepositDTO> deposit(Principal principal, @Valid @RequestBody DepositDTO request) {
         return ResponseEntity.ok(accountService.deposit(principal.getName(), request));
     }
 }

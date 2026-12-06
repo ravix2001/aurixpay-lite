@@ -1,42 +1,55 @@
 package com.aurixpay.core.service;
 
 import com.aurixpay.core.dto.NotificationDTO;
-import com.aurixpay.core.entity.Notification;
-import com.aurixpay.core.entity.Transaction;
 import com.aurixpay.core.entity.User;
 import com.aurixpay.core.exceptions.BadRequestException;
-import com.aurixpay.core.repository.*;
-import lombok.RequiredArgsConstructor;
+import com.aurixpay.core.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class NotificationService {
 
-    private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
-    private final TransactionRepository transactionRepository;
+    private final RestClient restClient;
 
-    @Transactional
-    public Notification create(NotificationDTO request) {
-        User user = userRepository.findById(request.getUserId())
+    public NotificationService(
+            UserRepository userRepository,
+            @Value("${notification.service.url}") String notificationServiceUrl,
+            @Value("${notification.service.api-key}") String apiKey) {
+        this.userRepository = userRepository;
+        this.restClient = RestClient.builder()
+                .baseUrl(notificationServiceUrl)
+                .defaultHeader("X-Internal-API-Key", apiKey)
+                .build();
+    }
+
+    public List<NotificationDTO> getNotifications(String email) {
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
-        Notification notification = new Notification();
-        notification.setUser(user);
-        notification.setTitle(request.getTitle());
-        notification.setMessage(request.getMessage());
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/internal/api/v1/notifications")
+                        .queryParam("userId", user.getId()).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
 
-        if (request.getTransactionId() != null) {
-            Transaction transaction = transactionRepository.findById(
-                            request.getTransactionId())
-                    .orElseThrow(() ->
-                            new BadRequestException("Transaction not found"));
+    public void markAsRead(String email, UUID notificationId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException("User not found"));
 
-            notification.setTransaction(transaction);
-        }
-
-        return notificationRepository.save(notification);
+        restClient.patch()
+                .uri(uriBuilder -> uriBuilder.path("/internal/api/v1/notifications/{id}/read")
+                        .queryParam("userId", user.getId()).build(notificationId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .toBodilessEntity();
     }
 }
