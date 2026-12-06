@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -34,7 +35,7 @@ public class UserController {
     }
 
     @PutMapping("/update-password")
-    public ResponseEntity<String> updatePassword(Principal principal, @RequestBody AuthDTO userDTO) {
+    public ResponseEntity<Map<String, String>> updatePassword(Principal principal, @RequestBody AuthDTO userDTO) {
         return ResponseEntity.ok(userService.updatePassword(principal.getName(), userDTO));
     }
 

@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -59,7 +60,7 @@ public class UserService {
 
     }
 
-    public String updatePassword(String email, AuthDTO request) {
+    public Map<String, String> updatePassword(String email, AuthDTO request) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
@@ -67,7 +68,7 @@ public class UserService {
             user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         }
         userRepository.save(user);
-        return "Password updated successfully";
+        return Map.of("message", "Password updated successfully");
     }
 
     public void deleteUser(UUID userId) {

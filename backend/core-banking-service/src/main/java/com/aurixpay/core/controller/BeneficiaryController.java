@@ -20,7 +20,6 @@ public class BeneficiaryController {
 
     @PostMapping
     public ResponseEntity<BeneficiaryDTO> create(Principal principal, @RequestBody BeneficiaryDTO request) {
-
         return ResponseEntity.ok(beneficiaryService.create(principal.getName(), request));
     }
 

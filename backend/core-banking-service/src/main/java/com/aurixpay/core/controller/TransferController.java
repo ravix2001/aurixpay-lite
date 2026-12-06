@@ -19,7 +19,6 @@ public class TransferController {
 
     @PostMapping
     public ResponseEntity<TransactionDTO> transfer(Principal principal, @Valid @RequestBody TransferRequest request) {
-
         return ResponseEntity.ok(transferService.transfer(principal.getName(), request));
     }
 }
