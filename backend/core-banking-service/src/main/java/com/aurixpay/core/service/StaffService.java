@@ -63,12 +63,14 @@ public class StaffService {
                         new BadRequestException("Transaction not found")
                 );
 
-        boolean validTransition = switch (status) {
-            case FLAGGED -> transaction.getStatus() == ETransactionStatus.PENDING;
-            case COMPLETED -> transaction.getStatus() == ETransactionStatus.PENDING
-                    || transaction.getStatus() == ETransactionStatus.FLAGGED;
-            default -> false;
-        };
+        boolean validTransition = false;
+
+        if(ETransactionStatus.FLAGGED == status
+                || ETransactionStatus.COMPLETED == status
+                || ETransactionStatus.APPROVED == status
+                || ETransactionStatus.REJECTED == status) {
+            validTransition = true;
+        }
 
         if (!validTransition) {
             throw new BadRequestException("Invalid transaction status transition from "
@@ -81,12 +83,22 @@ public class StaffService {
 
         transactionEventProducer.publishAfterCommit(new TransactionCompletedEvent(
                 UUID.randomUUID(),
-                status == ETransactionStatus.FLAGGED ? "TRANSFER_FLAGGED" : "TRANSFER_APPROVED",
+                eventType(status),
                 saved.getId(), saved.getReference(), saved.getAmount(), "NPR",
                 saved.getStatus().name(), saved.getSenderAccount().getUser().getId(),
-                saved.getSenderName(), saved.getBeneficiaryName(), saved.getCreatedAt()));
+                saved.getSenderName(), saved.getBeneficiaryName(), Instant.now()));
 
         return mapToResponse(saved);
+    }
+
+    private String eventType(ETransactionStatus status) {
+        return switch (status) {
+            case FLAGGED -> "TRANSFER_FLAGGED";
+            case APPROVED -> "TRANSFER_APPROVED";
+            case COMPLETED -> "TRANSFER_COMPLETED";
+            case REJECTED -> "TRANSFER_REJECTED";
+            default -> "TRANSFER_STATUS_UPDATED";
+        };
     }
 
     private TransactionDTO mapToResponse(Transaction transaction) {

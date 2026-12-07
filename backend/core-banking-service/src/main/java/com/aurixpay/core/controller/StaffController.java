@@ -49,6 +49,11 @@ public class StaffController {
 
     @PutMapping("/{id}/approve")
     public ResponseEntity<TransactionDTO> approve(@PathVariable UUID id) {
-        return ResponseEntity.ok(staffService.updateStatus(id, ETransactionStatus.COMPLETED));
+        return ResponseEntity.ok(staffService.updateStatus(id, ETransactionStatus.APPROVED));
+    }
+
+    @PutMapping("/{id}/reject")
+    public ResponseEntity<TransactionDTO> reject(@PathVariable UUID id) {
+        return ResponseEntity.ok(staffService.updateStatus(id, ETransactionStatus.REJECTED));
     }
 }

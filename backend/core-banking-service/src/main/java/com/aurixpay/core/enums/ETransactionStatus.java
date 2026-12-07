@@ -4,5 +4,6 @@ public enum ETransactionStatus {
     PENDING,
     COMPLETED,
     FLAGGED,
+    APPROVED,
     REJECTED
 }
